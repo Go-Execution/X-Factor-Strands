@@ -1,16 +1,20 @@
 import { sortVariants } from './utils';
 import { supabase } from './supabase';
-import { Product, productData } from '../components/products/ProductData';
+import { Product, productData, SUPPLEMENTAL_PRODUCT_IDS } from '../components/products/ProductData';
 
 // Fetch all products with their variants
 export async function getProducts(): Promise<Product[]> {
   try {
     const { data: productsData, error: productsError } = await supabase
       .from('products')
-      .select('*')
-      .eq('active', true);
+      .select('*');
 
     if (productsError || !productsData || productsData.length === 0) {
+      return productData;
+    }
+
+    const activeProductsData = productsData.filter(p => p.active !== false);
+    if (activeProductsData.length === 0) {
       return productData;
     }
 
@@ -19,7 +23,7 @@ export async function getProducts(): Promise<Product[]> {
       .select('*');
 
     // Map database rows to Frontend Product interface
-    const mappedProducts = productsData.map(product => {
+    const mappedProducts: Product[] = activeProductsData.map(product => {
       const productVariants = (variantsData || [])
         .filter(v => v.product_id === product.id)
         .map(v => ({
@@ -54,7 +58,14 @@ export async function getProducts(): Promise<Product[]> {
       };
     });
 
-    return mappedProducts.length > 0 ? mappedProducts : productData;
+    // Include newly added static products not yet present in Supabase
+    const allDbIds = new Set(productsData.map(p => p.id));
+    const supplementalProducts = productData.filter(
+      p => SUPPLEMENTAL_PRODUCT_IDS.includes(p.id) && !allDbIds.has(p.id)
+    );
+
+    const combinedProducts = [...mappedProducts, ...supplementalProducts];
+    return combinedProducts.length > 0 ? combinedProducts : productData;
   } catch (err) {
     console.error('Error in getProducts:', err);
     return productData;

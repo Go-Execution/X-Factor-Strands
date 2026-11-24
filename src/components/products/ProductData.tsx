@@ -392,8 +392,32 @@ export const productData: Product[] = [
     imageUrl: "/new-products/retatrutide.jpeg",
     reviews: { rating: 5.0, count: 40 },
     variants: [{"size":"20mg","price":100}]
+  },
+  {
+    id: "adamax",
+    name: "Adamax",
+    category: "Focus & Cognitive",
+    shortDesc: "High-quality research compound for laboratory use.",
+    longDesc: "This compound is strictly for research and laboratory purposes. Please ensure proper handling and storage.",
+    specs: { purity: ">99%", format: "Lyophilised", storage: "-20°C", mw: "Varies" },
+    imageUrl: "/new-products/adamax.jpeg",
+    reviews: { rating: 5.0, count: 29 },
+    variants: [{"size":"10mg","price":60}]
+  },
+  {
+    id: "glutathione",
+    name: "Glutathione",
+    category: "Tissue Regeneration & Repair",
+    shortDesc: "High-quality research compound for laboratory use.",
+    longDesc: "This compound is strictly for research and laboratory purposes. Please ensure proper handling and storage.",
+    specs: { purity: ">99%", format: "Lyophilised", storage: "-20°C", mw: "Varies" },
+    imageUrl: "/new-products/glutathione.jpeg",
+    reviews: { rating: 5.0, count: 34 },
+    variants: [{"size":"600mg","price":60}]
   }
 ];
+
+export const SUPPLEMENTAL_PRODUCT_IDS = ["adamax", "glutathione"];
 
 export function ProductCard({ product }: { product: Product }) {
   const startingPrice = product.variants?.[0]?.price ?? 0;

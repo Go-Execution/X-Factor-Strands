@@ -13,14 +13,17 @@ const SYNONYM_MAP: Record<string, string[]> = {
   appetite: ['semaglutide', 'tirzepatide', 'cagrilintide'],
 
   // Recovery & Healing
-  heal: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu', 'recovery'],
-  healing: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu', 'recovery'],
+  heal: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu', 'glutathione', 'recovery'],
+  healing: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu', 'glutathione', 'recovery'],
   injury: ['bpc-157', 'tb-500', 'glow pro', 'kpv'],
   joint: ['bpc-157', 'tb-500', 'glow pro'],
-  repair: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu'],
+  repair: ['bpc-157', 'tb-500', 'glow pro', 'kpv', 'ghk-cu', 'glutathione'],
   tissue: ['bpc-157', 'tb-500'],
   gut: ['bpc-157', 'kpv'],
-  skin: ['ghk-cu', 'glow pro'],
+  skin: ['ghk-cu', 'glow pro', 'glutathione'],
+  antioxidant: ['glutathione', 'nad+', 'ss-31'],
+  detox: ['glutathione'],
+  gsh: ['glutathione'],
 
   // Muscle & Performance
   muscle: ['igf-1 lr3', 'sermorelin', 'ipamorelin', 'cjc-1295', 'tesamorelin', 'performance'],
@@ -36,12 +39,13 @@ const SYNONYM_MAP: Record<string, string[]> = {
   insomnia: ['dsip', 'sleep'],
 
   // Brain & Focus
-  brain: ['semax', 'selank', 'nad+', 'focus & cognitive'],
-  focus: ['semax', 'selank', 'nad+', 'focus & cognitive'],
-  memory: ['semax', 'selank', 'nad+'],
-  mind: ['semax', 'selank'],
+  brain: ['semax', 'selank', 'adamax', 'nad+', 'focus & cognitive'],
+  focus: ['semax', 'selank', 'adamax', 'nad+', 'focus & cognitive'],
+  memory: ['semax', 'selank', 'adamax', 'nad+'],
+  mind: ['semax', 'selank', 'adamax'],
+  nootropic: ['adamax', 'semax', 'selank', 'nad+'],
   anxiety: ['selank'],
-  energy: ['nad+', 'energy'],
+  energy: ['nad+', 'glutathione', 'energy'],
 };
 
 export function normalizeSearchTerm(str: string): string {
