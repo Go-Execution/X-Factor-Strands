@@ -12,9 +12,11 @@ export interface CartItem {
 
 interface CartStore {
   items: CartItem[];
+  promoCode: string | null;
   addItem: (item: Omit<CartItem, 'quantity'>) => void;
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
+  setPromoCode: (code: string | null) => void;
   clearCart: () => void;
   getTotalItems: () => number;
   getTotalPrice: () => number;
@@ -24,6 +26,7 @@ export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      promoCode: null,
       
       addItem: (newItem) => {
         set((state) => {
@@ -52,9 +55,13 @@ export const useCartStore = create<CartStore>()(
           ),
         }));
       },
+
+      setPromoCode: (code) => {
+        set({ promoCode: code ? code.trim().toUpperCase() : null });
+      },
       
       clearCart: () => {
-        set({ items: [] });
+        set({ items: [], promoCode: null });
       },
       
       getTotalItems: () => {

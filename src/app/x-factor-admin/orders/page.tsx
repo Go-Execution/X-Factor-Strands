@@ -30,6 +30,7 @@ import {
   Wallet,
   Building2,
   CheckCircle2,
+  Tag,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -74,6 +75,8 @@ export default function AdminOrdersPage() {
     timestamp?: string;
     customerName?: string;
     totalAmount?: number;
+    couponCode?: string;
+    discountAmount?: number;
     orderId: string;
   } | null>(null);
 
@@ -189,6 +192,8 @@ export default function AdminOrdersPage() {
       timestamp: order.payment_proof_timestamp,
       customerName: order.customer_name,
       totalAmount: Number(order.total_amount),
+      couponCode: order.coupon_code || undefined,
+      discountAmount: Number(order.discount_amount) || 0,
       orderId: order.id,
     });
     setIsProofModalOpen(true);
@@ -326,7 +331,8 @@ export default function AdminOrdersPage() {
       (order.customer_email || '').toLowerCase().includes(q) ||
       (order.customer_phone || '').toLowerCase().includes(q) ||
       (order.payment_method || '').toLowerCase().includes(q) ||
-      (order.transaction_id || '').toLowerCase().includes(q)
+      (order.transaction_id || '').toLowerCase().includes(q) ||
+      (order.coupon_code || '').toLowerCase().includes(q)
     );
   });
 
@@ -435,7 +441,7 @@ export default function AdminOrdersPage() {
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
-          placeholder="Search order #, customer name, email, payment method, transaction ID..."
+          placeholder="Search order #, customer name, email, coupon code (e.g. BF30), payment method, transaction ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="bg-background border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-accent w-full"
@@ -462,6 +468,13 @@ export default function AdminOrdersPage() {
                 const paymentBadge = getPaymentBadge(order.payment_method || 'Cash App');
                 const isUpdating = updatingId === order.id;
                 const hasProof = Boolean(order.payment_proof_url);
+                const couponCode = order.coupon_code || null;
+                const discountAmount = Number(order.discount_amount || 0);
+                const itemsSubtotal = (order.order_items || []).reduce(
+                  (sum: number, it: any) => sum + Number(it.price || 0) * Number(it.quantity || 1),
+                  0
+                );
+                const orderShippingFee = order.shipping_fee !== undefined && order.shipping_fee !== null ? Number(order.shipping_fee) : globalFee;
 
                 return (
                   <div key={order.id} className="p-6 hover:bg-white/[0.01] transition-colors space-y-4">
@@ -482,6 +495,14 @@ export default function AdminOrdersPage() {
                             {paymentBadge.icon}
                             {paymentBadge.label}
                           </span>
+
+                          {(couponCode || discountAmount > 0) && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              <Tag className="w-3 h-3" />
+                              {couponCode || 'PROMO'}
+                              {discountAmount > 0 ? ` (-$${discountAmount.toFixed(2)})` : ''}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Placed on: {new Date(order.created_at || Date.now()).toLocaleString()}
@@ -577,6 +598,11 @@ export default function AdminOrdersPage() {
                       <div className="space-y-1 text-left md:text-right">
                         <span className="text-muted-foreground font-semibold uppercase text-[10px]">Payment Summary</span>
                         <p className="text-accent font-bold text-base">${Number(order.total_amount || 0).toFixed(2)}</p>
+                        {(couponCode || discountAmount > 0) && (
+                          <p className="text-emerald-400 font-mono font-semibold text-[11px]">
+                            Coupon {couponCode || 'PROMO'}: -${discountAmount.toFixed(2)}
+                          </p>
+                        )}
                         <p className="text-muted-foreground">
                           Method: <strong className="text-white">{order.payment_method || 'Direct Pay'}</strong>
                         </p>
@@ -600,6 +626,28 @@ export default function AdminOrdersPage() {
                             <span className="font-semibold text-accent">${(Number(item.price) * item.quantity).toFixed(2)}</span>
                           </div>
                         ))}
+                        {(couponCode || discountAmount > 0) && (
+                          <div className="pt-2 mt-1 border-t border-border/50 space-y-1 text-[11px]">
+                            <div className="flex justify-between text-muted-foreground">
+                              <span>Items Subtotal</span>
+                              <span className="font-mono">${itemsSubtotal.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-emerald-400 font-semibold">
+                              <span className="flex items-center gap-1">
+                                <Tag className="w-3 h-3" /> Discount ({couponCode || 'PROMO'})
+                              </span>
+                              <span className="font-mono">-${discountAmount.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-muted-foreground">
+                              <span>Shipping Fee</span>
+                              <span className="font-mono">+${orderShippingFee.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-foreground font-bold pt-1 border-t border-border/40">
+                              <span>Final Total Due</span>
+                              <span className="text-accent font-mono">${Number(order.total_amount || 0).toFixed(2)}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -632,6 +680,11 @@ export default function AdminOrdersPage() {
                 <div>
                   <span className="text-muted-foreground block text-[10px] uppercase font-bold">Total Amount Due</span>
                   <strong className="text-accent text-sm">${activeProof.totalAmount?.toFixed(2)}</strong>
+                  {(activeProof.couponCode || (activeProof.discountAmount && activeProof.discountAmount > 0)) && (
+                    <span className="block text-[11px] text-emerald-400 font-mono font-semibold mt-0.5">
+                      Coupon {activeProof.couponCode || 'PROMO'}: -${(activeProof.discountAmount || 0).toFixed(2)}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <span className="text-muted-foreground block text-[10px] uppercase font-bold">Payment Method</span>

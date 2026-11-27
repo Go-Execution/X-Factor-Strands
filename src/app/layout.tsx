@@ -52,6 +52,7 @@ export const metadata: Metadata = {
 
 import WhatsAppWrapper from "@/components/WhatsAppWrapper";
 import { ResearchGateModal } from "@/components/shared/ResearchGateModal";
+import { PromoPopupModal } from "@/components/shared/PromoPopupModal";
 import { Toaster } from "sonner";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <WhatsAppWrapper />
         <ResearchGateModal />
+        <PromoPopupModal />
         <Toaster position="top-right" richColors closeButton theme="dark" />
       </body>
     </html>

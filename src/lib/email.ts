@@ -7,6 +7,8 @@ export interface EmailParams {
   customerName: string;
   status: 'pending' | 'confirmed' | 'on_its_way' | 'delivered' | 'cancelled';
   totalAmount?: number;
+  couponCode?: string;
+  discountAmount?: number;
   paymentMethod?: string;
   items?: { name: string; size: string; quantity: number; price: number }[];
 }
@@ -20,6 +22,8 @@ export interface AdminAlertParams {
   city: string;
   postalCode: string;
   totalAmount: number;
+  couponCode?: string;
+  discountAmount?: number;
   paymentMethod?: string;
   items: { name: string; size: string; quantity: number; price: number }[];
 }
@@ -44,7 +48,7 @@ export interface ContactFormParams {
 }
 
 export async function sendOrderStatusEmail(params: EmailParams) {
-  const { orderNumber, customerEmail, customerName, status, totalAmount, paymentMethod, items } = params;
+  const { orderNumber, customerEmail, customerName, status, totalAmount, couponCode, discountAmount, paymentMethod, items } = params;
 
   const smtpHost = process.env.SMTP_HOST || 'smtp.hostinger.com';
   const smtpPort = Number(process.env.SMTP_PORT) || 465;
@@ -162,9 +166,20 @@ export async function sendOrderStatusEmail(params: EmailParams) {
               }
 
               ${
+                discountAmount && discountAmount > 0
+                  ? `
+                <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #1e293b; text-align: right;">
+                  <span style="color: #10b981; font-size: 13px; font-weight: 600; margin-right: 12px;">Discount (${escapeHtml(couponCode || 'PROMO')}):</span>
+                  <span style="color: #10b981; font-size: 14px; font-weight: bold; font-family: monospace;">-$${discountAmount.toFixed(2)}</span>
+                </div>
+              `
+                  : ''
+              }
+
+              ${
                 totalAmount
                   ? `
-                <div style="margin-top: 16px; border-top: 1px solid #1e293b; padding-top: 12px; text-align: right;">
+                <div style="margin-top: 12px; border-top: 1px solid #1e293b; padding-top: 12px; text-align: right;">
                   <span style="color: #94a3b8; font-size: 14px; margin-right: 12px;">Total Payable:</span>
                   <span style="color: #38bdf8; font-size: 18px; font-weight: bold;">$${totalAmount.toFixed(2)}</span>
                 </div>
@@ -243,7 +258,7 @@ export async function sendOrderStatusEmail(params: EmailParams) {
  * Send New Order Alert Email directly to Admin / Info Email Address
  */
 export async function sendAdminNewOrderAlertEmail(params: AdminAlertParams) {
-  const { orderNumber, customerName, customerEmail, customerPhone, shippingAddress, city, postalCode, totalAmount, paymentMethod, items } = params;
+  const { orderNumber, customerName, customerEmail, customerPhone, shippingAddress, city, postalCode, totalAmount, couponCode, discountAmount, paymentMethod, items } = params;
 
   const smtpHost = process.env.SMTP_HOST || 'smtp.hostinger.com';
   const smtpPort = Number(process.env.SMTP_PORT) || 465;
@@ -310,11 +325,32 @@ export async function sendAdminNewOrderAlertEmail(params: AdminAlertParams) {
                   <td style="color: #64748b;">Payment Method:</td>
                   <td style="text-align: right; color: #f59e0b; font-weight: bold;">${pMethod}</td>
                 </tr>
+                ${
+                  couponCode
+                    ? `
+                <tr>
+                  <td style="color: #64748b; padding-top: 4px;">Promo Code Used:</td>
+                  <td style="text-align: right; color: #10b981; font-weight: bold; font-family: monospace; padding-top: 4px;">${escapeHtml(couponCode)}${discountAmount && discountAmount > 0 ? ` (-$${discountAmount.toFixed(2)})` : ''}</td>
+                </tr>
+                `
+                    : ''
+                }
               </table>
 
               <table style="width: 100%; border-collapse: collapse;">
                 ${itemsHtml}
               </table>
+
+              ${
+                discountAmount && discountAmount > 0
+                  ? `
+              <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #1e293b; text-align: right;">
+                <span style="color: #10b981; font-size: 12px; font-weight: 600; margin-right: 8px;">Discount (${escapeHtml(couponCode || 'PROMO')}):</span>
+                <span style="color: #10b981; font-size: 13px; font-weight: bold; font-family: monospace;">-$${discountAmount.toFixed(2)}</span>
+              </div>
+              `
+                  : ''
+              }
 
               <div style="margin-top: 12px; border-top: 1px solid #1e293b; padding-top: 10px; text-align: right;">
                 <span style="color: #94a3b8; font-size: 13px; margin-right: 8px;">Total Amount:</span>

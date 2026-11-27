@@ -16,8 +16,25 @@ export interface DiscountCoupon {
   createdAt: string;
 }
 
+const DEFAULT_BF30_COUPON: DiscountCoupon = {
+  id: 'disc_bf30',
+  code: 'BF30',
+  discountType: 'percentage',
+  discountValue: 30,
+  firstTimeOnly: false,
+  minOrderAmount: 0,
+  isActive: true,
+  usageCount: 0,
+  description: 'Black Friday Sale — 30% OFF on entire cart',
+  createdAt: '2026-11-26T00:00:00.000Z',
+};
+
+// Track default coupons explicitly deleted by admin during runtime
+const deletedDefaultCodes = new Set<string>();
+
 // Default initial coupons (persistent fallback store)
 let globalCouponsStore: DiscountCoupon[] = [
+  { ...DEFAULT_BF30_COUPON },
   {
     id: 'disc_welcome10',
     code: 'WELCOME10',
@@ -69,8 +86,23 @@ function getAdminSupabase() {
   });
 }
 
+function mapDbDiscountRow(d: any): DiscountCoupon {
+  return {
+    id: d.id,
+    code: String(d.code || '').toUpperCase(),
+    discountType: d.discount_type === 'fixed' ? 'fixed' : 'percentage',
+    discountValue: Number(d.discount_value) || 0,
+    firstTimeOnly: Boolean(d.first_time_only),
+    minOrderAmount: Number(d.min_order_amount) || 0,
+    isActive: d.is_active !== false,
+    usageCount: Number(d.usage_count) || 0,
+    description: d.description || '',
+    createdAt: d.created_at || new Date().toISOString(),
+  };
+}
+
 /**
- * Fetch all discount coupons (Supabase table 'discounts' with store fallback)
+ * Fetch all discount coupons (Supabase table 'discounts' with auto-sync for BF30 & store fallback)
  */
 export async function fetchDiscountsAction(): Promise<{ success: boolean; coupons: DiscountCoupon[] }> {
   const supabase = getAdminSupabase();
@@ -82,20 +114,56 @@ export async function fetchDiscountsAction(): Promise<{ success: boolean; coupon
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
-        const formatted: DiscountCoupon[] = data.map((d: any) => ({
-          id: d.id,
-          code: d.code,
-          discountType: d.discount_type || 'percentage',
-          discountValue: Number(d.discount_value) || 0,
-          firstTimeOnly: Boolean(d.first_time_only),
-          minOrderAmount: Number(d.min_order_amount) || 0,
-          isActive: d.is_active !== false,
-          usageCount: Number(d.usage_count) || 0,
-          description: d.description || '',
-          createdAt: d.created_at || new Date().toISOString(),
-        }));
-        return { success: true, coupons: formatted };
+      if (!error && data) {
+        const formatted: DiscountCoupon[] = data.map(mapDbDiscountRow);
+        const hasBf30InDb = formatted.some((c) => c.code === 'BF30');
+
+        // Ensure BF30 is seeded & linked in Supabase 'discounts' table if not yet present
+        if (!hasBf30InDb && !deletedDefaultCodes.has('BF30')) {
+          const memoryBf30 = globalCouponsStore.find((c) => c.code === 'BF30') || DEFAULT_BF30_COUPON;
+          try {
+            const { data: seededRow, error: seedError } = await supabase
+              .from('discounts')
+              .upsert(
+                {
+                  id: memoryBf30.id,
+                  code: memoryBf30.code,
+                  discount_type: memoryBf30.discountType,
+                  discount_value: memoryBf30.discountValue,
+                  first_time_only: memoryBf30.firstTimeOnly,
+                  min_order_amount: memoryBf30.minOrderAmount,
+                  is_active: memoryBf30.isActive,
+                  usage_count: memoryBf30.usageCount,
+                  description: memoryBf30.description,
+                },
+                { onConflict: 'code' }
+              )
+              .select()
+              .single();
+
+            if (!seedError && seededRow) {
+              formatted.unshift(mapDbDiscountRow(seededRow));
+            } else {
+              formatted.unshift({ ...memoryBf30 });
+            }
+          } catch {
+            formatted.unshift({ ...memoryBf30 });
+          }
+        }
+
+        // Merge any in-memory created coupons that could not be written due to RLS
+        for (const memCoupon of globalCouponsStore) {
+          if (
+            !formatted.some((c) => c.code === memCoupon.code) &&
+            !deletedDefaultCodes.has(memCoupon.code)
+          ) {
+            formatted.push({ ...memCoupon });
+          }
+        }
+
+        if (formatted.length > 0) {
+          return { success: true, coupons: formatted };
+        }
       }
     } catch (e) {
       console.warn('Supabase discounts fetch error, using store:', e);
@@ -103,6 +171,26 @@ export async function fetchDiscountsAction(): Promise<{ success: boolean; coupon
   }
 
   return { success: true, coupons: [...globalCouponsStore] };
+}
+
+/**
+ * Fetch active featured promo coupon (e.g. BF30) & public active coupons from database for Website Popup & Cart
+ */
+export async function getFeaturedPromoAction(preferredCode: string = 'BF30'): Promise<{
+  success: boolean;
+  featuredCoupon: DiscountCoupon | null;
+  activeCoupons: DiscountCoupon[];
+}> {
+  const { coupons } = await fetchDiscountsAction();
+  const activeCoupons = coupons.filter((c) => c.isActive);
+  const cleanPreferred = (preferredCode || 'BF30').trim().toUpperCase();
+  const featuredCoupon = activeCoupons.find((c) => c.code === cleanPreferred) || null;
+
+  return {
+    success: true,
+    featuredCoupon,
+    activeCoupons,
+  };
 }
 
 /**
@@ -142,6 +230,7 @@ export async function saveDiscountAction(payload: {
     };
 
     // Update in-memory store
+    deletedDefaultCodes.delete(cleanCode);
     const existingIndex = globalCouponsStore.findIndex((c) => c.id === id || c.code === cleanCode);
     if (existingIndex >= 0) {
       couponObj.usageCount = globalCouponsStore[existingIndex].usageCount;
@@ -181,6 +270,13 @@ export async function saveDiscountAction(payload: {
  * Delete a Discount Coupon
  */
 export async function deleteDiscountAction(id: string): Promise<{ success: boolean; error?: string }> {
+  const existing = globalCouponsStore.find((c) => c.id === id);
+  if (existing) {
+    deletedDefaultCodes.add(existing.code.toUpperCase());
+  }
+  if (id === DEFAULT_BF30_COUPON.id) {
+    deletedDefaultCodes.add('BF30');
+  }
   globalCouponsStore = globalCouponsStore.filter((c) => c.id !== id);
 
   const supabase = getAdminSupabase();
@@ -217,10 +313,12 @@ export async function toggleDiscountStatusAction(id: string, isActive: boolean):
 }
 
 /**
- * Increment coupon usage counter
+ * Increment coupon usage counter in memory and Supabase 'discounts' table
  */
 export async function incrementCouponUsage(code: string): Promise<void> {
   const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode) return;
+
   const coupon = globalCouponsStore.find((c) => c.code === cleanCode);
   if (coupon) {
     coupon.usageCount += 1;
@@ -229,7 +327,20 @@ export async function incrementCouponUsage(code: string): Promise<void> {
   const supabase = getAdminSupabase();
   if (supabase) {
     try {
-      await supabase.rpc('increment_discount_usage', { coupon_code: cleanCode });
+      const { data: existingRow } = await supabase
+        .from('discounts')
+        .select('id, usage_count')
+        .eq('code', cleanCode)
+        .single();
+
+      if (existingRow?.id) {
+        await supabase
+          .from('discounts')
+          .update({ usage_count: (Number(existingRow.usage_count) || 0) + 1 })
+          .eq('id', existingRow.id);
+      } else {
+        await supabase.rpc('increment_discount_usage', { coupon_code: cleanCode });
+      }
     } catch {
       // ignore
     }
@@ -250,6 +361,8 @@ export async function validateCouponAction(params: {
   discountType?: 'percentage' | 'fixed';
   discountValue?: number;
   discountAmount?: number;
+  minOrderAmount?: number;
+  firstTimeOnly?: boolean;
   code?: string;
   description?: string;
 }> {
@@ -355,6 +468,8 @@ export async function validateCouponAction(params: {
     discountType: coupon.discountType,
     discountValue: coupon.discountValue,
     discountAmount,
+    minOrderAmount: coupon.minOrderAmount,
+    firstTimeOnly: coupon.firstTimeOnly,
     description: coupon.description || (coupon.discountType === 'percentage' ? `${coupon.discountValue}% OFF` : `$${coupon.discountValue} OFF`),
   };
 }

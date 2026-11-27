@@ -103,6 +103,8 @@ async function _createOrderActionInternal(payload: CreateOrderPayload): Promise<
     postal_code: payload.postalCode,
     payment_method: payload.paymentMethod || 'Cash App',
     shipping_fee: payload.shippingFee ?? globalCodShippingFee,
+    coupon_code: payload.couponCode || null,
+    discount_amount: payload.discountAmount || 0,
     status: payload.status || 'pending',
     total_amount: payload.totalAmount,
     created_at: new Date().toISOString(),
@@ -170,6 +172,8 @@ async function _createOrderActionInternal(payload: CreateOrderPayload): Promise<
       customerName: payload.customerName,
       status: (payload.status as any) || 'pending',
       totalAmount: payload.totalAmount,
+      couponCode: payload.couponCode,
+      discountAmount: payload.discountAmount,
       items: payload.items,
       paymentMethod: payload.paymentMethod,
     });
@@ -189,6 +193,8 @@ async function _createOrderActionInternal(payload: CreateOrderPayload): Promise<
       city: payload.city,
       postalCode: payload.postalCode,
       totalAmount: payload.totalAmount,
+      couponCode: payload.couponCode,
+      discountAmount: payload.discountAmount,
       paymentMethod: payload.paymentMethod,
       items: payload.items,
     });

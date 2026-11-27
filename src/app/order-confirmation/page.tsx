@@ -386,10 +386,22 @@ function OrderConfirmationContent() {
                       <span className="text-accent font-semibold">${(item.price * item.quantity).toFixed(2)}</span>
                     </div>
                   ))}
+                  {order?.subtotal !== undefined && (
+                    <div className="flex justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
+                      <span>Items Subtotal:</span>
+                      <span className="font-mono">${Number(order.subtotal).toFixed(2)}</span>
+                    </div>
+                  )}
                   {order?.discountAmount > 0 && (
-                    <div className="flex justify-between text-sm text-emerald-400 font-medium pt-1">
+                    <div className="flex justify-between text-sm text-emerald-400 font-medium">
                       <span>Discount ({order.couponCode || 'Promo'}):</span>
                       <span className="font-mono font-bold">-${Number(order.discountAmount).toFixed(2)}</span>
+                    </div>
+                  )}
+                  {order?.shipping !== undefined && (
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Shipping Fee:</span>
+                      <span className="font-mono">${Number(order.shipping).toFixed(2)}</span>
                     </div>
                   )}
                   <div className="border-t border-border/50 pt-2 flex justify-between font-bold text-base text-foreground">

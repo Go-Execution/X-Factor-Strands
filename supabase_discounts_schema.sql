@@ -66,9 +66,20 @@ FOR ALL
 USING (true)
 WITH CHECK (true);
 
--- 4. Seed Initial Default Discount Codes
+-- 4. Function to atomically increment coupon usage count
+CREATE OR REPLACE FUNCTION public.increment_discount_usage(coupon_code TEXT)
+RETURNS VOID AS $$
+BEGIN
+    UPDATE public.discounts
+    SET usage_count = COALESCE(usage_count, 0) + 1
+    WHERE UPPER(code) = UPPER(coupon_code);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 5. Seed Initial Default Discount Codes
 INSERT INTO public.discounts (id, code, discount_type, discount_value, first_time_only, min_order_amount, is_active, description)
 VALUES 
+    ('disc_bf30', 'BF30', 'percentage', 30.00, FALSE, 0.00, TRUE, '30% OFF on entire cart'),
     ('disc_welcome10', 'WELCOME10', 'percentage', 10.00, TRUE, 0.00, TRUE, '10% OFF exclusively for first-time research buyers'),
     ('disc_first20', 'FIRST20', 'percentage', 20.00, TRUE, 0.00, TRUE, '20% OFF for first-time orders over $0')
 ON CONFLICT (code) DO NOTHING;

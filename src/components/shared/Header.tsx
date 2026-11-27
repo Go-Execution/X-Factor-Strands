@@ -13,6 +13,12 @@ import { SearchDialog } from './SearchDialog';
 // Promotional Coupons to highlight in top header
 const PROMO_ITEMS = [
   {
+    code: 'BF30',
+    badge: 'BLACK FRIDAY SALE',
+    text: 'Black Friday Special: Get 30% OFF your entire cart!',
+    highlight: '30% OFF',
+  },
+  {
     code: 'WELCOME10',
     badge: '1ST-TIME BUYER',
     text: 'Get 10% OFF your first research order!',
@@ -38,12 +44,13 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [showMaintenanceBanner, setShowMaintenanceBanner] = useState(true);
+  const [showMaintenanceBanner, setShowMaintenanceBanner] = useState(false);
   const [showPromoBanner, setShowPromoBanner] = useState(true);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const totalItems = useCartStore((state) => state.getTotalItems());
+  const setPromoCode = useCartStore((state) => state.setPromoCode);
 
   useEffect(() => {
     setMounted(true);
@@ -73,6 +80,7 @@ export function Header() {
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
+    setPromoCode(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2500);
   };
@@ -117,6 +125,14 @@ export function Header() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-promo-modal'))}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold bg-slate-950 hover:bg-black text-cyan-300 px-2.5 py-1 rounded border border-cyan-400/30 transition-colors shadow-sm cursor-pointer"
+                >
+                  <Tag className="w-3 h-3 text-amber-300" />
+                  <span>30% OFF: BF30</span>
+                </button>
                 <Link
                   href="/shop"
                   className="hidden sm:inline-flex items-center gap-1 text-xs font-bold bg-slate-950 hover:bg-black text-amber-300 px-3 py-1 rounded transition-colors shadow-sm"
