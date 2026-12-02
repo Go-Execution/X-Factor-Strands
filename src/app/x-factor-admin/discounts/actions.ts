@@ -23,14 +23,16 @@ const DEFAULT_BF30_COUPON: DiscountCoupon = {
   discountValue: 30,
   firstTimeOnly: false,
   minOrderAmount: 0,
-  isActive: true,
+  isActive: false,
   usageCount: 0,
-  description: 'Black Friday Sale — 30% OFF on entire cart',
+  description: 'Black Friday Sale — 30% OFF on entire cart (Ended)',
   createdAt: '2026-11-26T00:00:00.000Z',
 };
 
 // Track default coupons explicitly deleted by admin during runtime
 const deletedDefaultCodes = new Set<string>();
+// Ensure ended BF30 Black Friday sale is deactivated once in DB unless re-enabled by admin
+let bf30SaleEndedSynced = false;
 
 // Default initial coupons (persistent fallback store)
 let globalCouponsStore: DiscountCoupon[] = [
@@ -115,39 +117,24 @@ export async function fetchDiscountsAction(): Promise<{ success: boolean; coupon
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        const formatted: DiscountCoupon[] = data.map(mapDbDiscountRow);
-        const hasBf30InDb = formatted.some((c) => c.code === 'BF30');
+        let formatted: DiscountCoupon[] = data.map(mapDbDiscountRow);
 
-        // Ensure BF30 is seeded & linked in Supabase 'discounts' table if not yet present
-        if (!hasBf30InDb && !deletedDefaultCodes.has('BF30')) {
-          const memoryBf30 = globalCouponsStore.find((c) => c.code === 'BF30') || DEFAULT_BF30_COUPON;
-          try {
-            const { data: seededRow, error: seedError } = await supabase
-              .from('discounts')
-              .upsert(
-                {
-                  id: memoryBf30.id,
-                  code: memoryBf30.code,
-                  discount_type: memoryBf30.discountType,
-                  discount_value: memoryBf30.discountValue,
-                  first_time_only: memoryBf30.firstTimeOnly,
-                  min_order_amount: memoryBf30.minOrderAmount,
-                  is_active: memoryBf30.isActive,
-                  usage_count: memoryBf30.usageCount,
-                  description: memoryBf30.description,
-                },
-                { onConflict: 'code' }
-              )
-              .select()
-              .single();
-
-            if (!seedError && seededRow) {
-              formatted.unshift(mapDbDiscountRow(seededRow));
-            } else {
-              formatted.unshift({ ...memoryBf30 });
+        // One-time deactivation of ended Black Friday BF30 sale in Supabase
+        if (!bf30SaleEndedSynced) {
+          bf30SaleEndedSynced = true;
+          const activeBf30 = formatted.find((c) => c.code === 'BF30' && c.isActive);
+          if (activeBf30) {
+            try {
+              await supabase
+                .from('discounts')
+                .update({ is_active: false })
+                .eq('id', activeBf30.id);
+            } catch {
+              // ignore
             }
-          } catch {
-            formatted.unshift({ ...memoryBf30 });
+            formatted = formatted.map((c) =>
+              c.code === 'BF30' ? { ...c, isActive: false } : c
+            );
           }
         }
 
@@ -231,6 +218,9 @@ export async function saveDiscountAction(payload: {
 
     // Update in-memory store
     deletedDefaultCodes.delete(cleanCode);
+    if (cleanCode === 'BF30') {
+      bf30SaleEndedSynced = true;
+    }
     const existingIndex = globalCouponsStore.findIndex((c) => c.id === id || c.code === cleanCode);
     if (existingIndex >= 0) {
       couponObj.usageCount = globalCouponsStore[existingIndex].usageCount;
@@ -298,6 +288,9 @@ export async function toggleDiscountStatusAction(id: string, isActive: boolean):
   const coupon = globalCouponsStore.find((c) => c.id === id);
   if (coupon) {
     coupon.isActive = isActive;
+  }
+  if (id === DEFAULT_BF30_COUPON.id || coupon?.code === 'BF30') {
+    bf30SaleEndedSynced = true;
   }
 
   const supabase = getAdminSupabase();

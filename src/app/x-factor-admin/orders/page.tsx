@@ -441,7 +441,7 @@ export default function AdminOrdersPage() {
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
-          placeholder="Search order #, customer name, email, coupon code (e.g. BF30), payment method, transaction ID..."
+          placeholder="Search order #, customer name, email, coupon code (e.g. WELCOME10), payment method, transaction ID..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="bg-background border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-accent w-full"
