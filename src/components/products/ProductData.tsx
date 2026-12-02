@@ -414,10 +414,21 @@ export const productData: Product[] = [
     imageUrl: "/new-products/glutathione.jpeg",
     reviews: { rating: 5.0, count: 34 },
     variants: [{"size":"600mg","price":60}]
+  },
+  {
+    id: "cartalax",
+    name: "Cartalax",
+    category: "Tissue Regeneration & Repair",
+    shortDesc: "High-quality research compound for laboratory use.",
+    longDesc: "This compound is strictly for research and laboratory purposes. Please ensure proper handling and storage.",
+    specs: { purity: ">99%", format: "Lyophilised", storage: "-20°C", mw: "Varies" },
+    imageUrl: "/new-products/cartalax.jpeg",
+    reviews: { rating: 5.0, count: 27 },
+    variants: [{"size":"20mg","price":80}]
   }
 ];
 
-export const SUPPLEMENTAL_PRODUCT_IDS = ["adamax", "glutathione"];
+export const SUPPLEMENTAL_PRODUCT_IDS = ["adamax", "glutathione", "cartalax"];
 
 export function ProductCard({ product }: { product: Product }) {
   const startingPrice = product.variants?.[0]?.price ?? 0;
