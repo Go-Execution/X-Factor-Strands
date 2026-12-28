@@ -8,6 +8,7 @@ import {
   Package,
   ShoppingCart,
   Tag,
+  FileText,
   LogOut,
   ChevronRight,
   Lock,
@@ -24,6 +25,7 @@ const navigation = [
   { name: 'Products', href: '/x-factor-admin/products', icon: Package },
   { name: 'Orders', href: '/x-factor-admin/orders', icon: ShoppingCart },
   { name: 'Discounts', href: '/x-factor-admin/discounts', icon: Tag },
+  { name: 'Blogs', href: '/x-factor-admin/blogs', icon: FileText },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

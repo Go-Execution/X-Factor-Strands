@@ -13,6 +13,12 @@ import { SearchDialog } from './SearchDialog';
 // Promotional Coupons to highlight in top header
 const PROMO_ITEMS = [
   {
+    code: 'NEWYEAR30',
+    badge: 'NEW YEAR SALE',
+    text: 'New Year Special: Get 30% OFF our entire stock!',
+    highlight: '30% OFF',
+  },
+  {
     code: 'WELCOME10',
     badge: '1ST-TIME BUYER',
     text: 'Get 10% OFF your first research order!',

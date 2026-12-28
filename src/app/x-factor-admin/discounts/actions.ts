@@ -16,6 +16,19 @@ export interface DiscountCoupon {
   createdAt: string;
 }
 
+const DEFAULT_NEWYEAR30_COUPON: DiscountCoupon = {
+  id: 'disc_newyear30',
+  code: 'NEWYEAR30',
+  discountType: 'percentage',
+  discountValue: 30,
+  firstTimeOnly: false,
+  minOrderAmount: 0,
+  isActive: true,
+  usageCount: 0,
+  description: 'New Year Sale — 30% OFF on entire stock',
+  createdAt: '2026-12-28T00:00:00.000Z',
+};
+
 const DEFAULT_BF30_COUPON: DiscountCoupon = {
   id: 'disc_bf30',
   code: 'BF30',
@@ -36,6 +49,7 @@ let bf30SaleEndedSynced = false;
 
 // Default initial coupons (persistent fallback store)
 let globalCouponsStore: DiscountCoupon[] = [
+  { ...DEFAULT_NEWYEAR30_COUPON },
   { ...DEFAULT_BF30_COUPON },
   {
     id: 'disc_welcome10',
@@ -138,6 +152,41 @@ export async function fetchDiscountsAction(): Promise<{ success: boolean; coupon
           }
         }
 
+        // Ensure NEWYEAR30 is seeded & linked in Supabase 'discounts' table if not yet present
+        const hasNewYear30InDb = formatted.some((c) => c.code === 'NEWYEAR30');
+        if (!hasNewYear30InDb && !deletedDefaultCodes.has('NEWYEAR30')) {
+          const memoryNy30 =
+            globalCouponsStore.find((c) => c.code === 'NEWYEAR30') || DEFAULT_NEWYEAR30_COUPON;
+          try {
+            const { data: seededRow, error: seedError } = await supabase
+              .from('discounts')
+              .upsert(
+                {
+                  id: memoryNy30.id,
+                  code: memoryNy30.code,
+                  discount_type: memoryNy30.discountType,
+                  discount_value: memoryNy30.discountValue,
+                  first_time_only: memoryNy30.firstTimeOnly,
+                  min_order_amount: memoryNy30.minOrderAmount,
+                  is_active: memoryNy30.isActive,
+                  usage_count: memoryNy30.usageCount,
+                  description: memoryNy30.description,
+                },
+                { onConflict: 'code' }
+              )
+              .select()
+              .single();
+
+            if (!seedError && seededRow) {
+              formatted.unshift(mapDbDiscountRow(seededRow));
+            } else {
+              formatted.unshift({ ...memoryNy30 });
+            }
+          } catch {
+            formatted.unshift({ ...memoryNy30 });
+          }
+        }
+
         // Merge any in-memory created coupons that could not be written due to RLS
         for (const memCoupon of globalCouponsStore) {
           if (
@@ -163,14 +212,14 @@ export async function fetchDiscountsAction(): Promise<{ success: boolean; coupon
 /**
  * Fetch active featured promo coupon (e.g. BF30) & public active coupons from database for Website Popup & Cart
  */
-export async function getFeaturedPromoAction(preferredCode: string = 'BF30'): Promise<{
+export async function getFeaturedPromoAction(preferredCode: string = 'NEWYEAR30'): Promise<{
   success: boolean;
   featuredCoupon: DiscountCoupon | null;
   activeCoupons: DiscountCoupon[];
 }> {
   const { coupons } = await fetchDiscountsAction();
   const activeCoupons = coupons.filter((c) => c.isActive);
-  const cleanPreferred = (preferredCode || 'BF30').trim().toUpperCase();
+  const cleanPreferred = (preferredCode || 'NEWYEAR30').trim().toUpperCase();
   const featuredCoupon = activeCoupons.find((c) => c.code === cleanPreferred) || null;
 
   return {
@@ -266,6 +315,9 @@ export async function deleteDiscountAction(id: string): Promise<{ success: boole
   }
   if (id === DEFAULT_BF30_COUPON.id) {
     deletedDefaultCodes.add('BF30');
+  }
+  if (id === DEFAULT_NEWYEAR30_COUPON.id) {
+    deletedDefaultCodes.add('NEWYEAR30');
   }
   globalCouponsStore = globalCouponsStore.filter((c) => c.id !== id);
 

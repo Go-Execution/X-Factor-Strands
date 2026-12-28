@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getProducts } from '@/lib/api';
+import { fetchPublishedBlogsAction } from '@/app/x-factor-admin/blogs/actions';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://xfactorpeptides.com';
@@ -9,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '',
     '/about',
     '/shop',
+    '/blogs',
     '/faq',
     '/contact',
     '/shipping',
@@ -32,5 +34,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...productRoutes];
+  // Dynamic blog routes
+  const blogs = await fetchPublishedBlogsAction();
+  const blogRoutes = blogs.map((blog) => ({
+    url: `${baseUrl}/blogs/${blog.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
+  return [...staticRoutes, ...productRoutes, ...blogRoutes];
 }

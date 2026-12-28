@@ -65,7 +65,7 @@ export default function CheckoutPage() {
     });
 
     import('@/app/x-factor-admin/discounts/actions').then(({ getFeaturedPromoAction }) => {
-      getFeaturedPromoAction('WELCOME10').then((res) => {
+      getFeaturedPromoAction('NEWYEAR30').then((res) => {
         if (res?.success && res.activeCoupons) {
           setAvailablePromos(
             res.activeCoupons.map((c) => ({
@@ -483,6 +483,15 @@ export default function CheckoutPage() {
                         <Tag className="w-4 h-4 text-accent" />
                         <span className="text-sm font-semibold">Promo / Discount Code</span>
                       </div>
+                      {!appliedCoupon && availablePromos.some((p) => p.code === 'NEWYEAR30') && (
+                        <button
+                          type="button"
+                          onClick={() => applyCodeInternal('NEWYEAR30', false)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" /> Tap to Apply NEWYEAR30 (30% OFF)
+                        </button>
+                      )}
                     </div>
                     
                     {appliedCoupon ? (
@@ -519,7 +528,7 @@ export default function CheckoutPage() {
                             type="text"
                             value={couponCodeInput}
                             onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                            placeholder="e.g. WELCOME10"
+                            placeholder="e.g. NEWYEAR30, WELCOME10"
                             className="flex-grow w-full bg-card border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent text-white font-mono uppercase transition-colors"
                             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleApplyCoupon(e as any))}
                           />

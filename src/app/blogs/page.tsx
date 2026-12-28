@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { blogs } from "@/data/blogs";
+import { fetchPublishedBlogsAction } from "@/app/x-factor-admin/blogs/actions";
 import { Metadata } from "next";
 import { Header } from "@/components/shared/Header";
 import { Footer } from "@/components/shared/Footer";
 import { Calendar, ArrowRight, BookOpen } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Research Articles & Blogs | X-Factor Peptides",
@@ -15,7 +17,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogsPage() {
+export default async function BlogsPage() {
+  const blogs = await fetchPublishedBlogsAction();
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-accent/20">
       <Header />

@@ -1,12 +1,16 @@
 import { notFound } from "next/navigation";
 import { Header } from "@/components/shared/Header";
 import { Footer } from "@/components/shared/Footer";
-import { blogs } from "@/data/blogs";
+import { fetchBlogBySlugAction, fetchPublishedBlogsAction } from "@/app/x-factor-admin/blogs/actions";
 import Link from "next/link";
 import { Metadata } from "next";
 import { Calendar, ArrowLeft } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
+  const blogs = await fetchPublishedBlogsAction();
   return blogs.map((blog) => ({
     slug: blog.slug,
   }));
@@ -14,7 +18,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const blog = blogs.find((b) => b.slug === slug);
+  const blog = await fetchBlogBySlugAction(slug);
   if (!blog) {
     return { title: "Blog Not Found" };
   }
@@ -39,11 +43,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const blog = blogs.find((b) => b.slug === slug);
+  const blog = await fetchBlogBySlugAction(slug);
 
   if (!blog) {
     notFound();
   }
+
+  const absoluteImageUrl = blog.imageUrl
+    ? blog.imageUrl.startsWith("http")
+      ? blog.imageUrl
+      : `https://xfactorpeptides.com${blog.imageUrl}`
+    : undefined;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -51,7 +61,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     "headline": blog.title,
     "description": blog.excerpt,
     "datePublished": blog.date,
-    "image": blog.imageUrl ? `https://xfactorpeptides.com${blog.imageUrl}` : undefined,
+    "image": absoluteImageUrl,
     "author": {
       "@type": "Organization",
       "name": "X-Factor Peptides"
@@ -74,8 +84,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       if (line.startsWith('### ')) {
         return <h3 key={index} className="text-xl font-display font-semibold mt-6 mb-3 text-accent">{line.replace('### ', '')}</h3>;
       }
-      if (line.startsWith('* ')) {
-        return <li key={index} className="ml-6 list-disc mb-2 text-muted-foreground">{line.replace('* ', '')}</li>;
+      if (line.startsWith('* ') || line.startsWith('- ')) {
+        return <li key={index} className="ml-6 list-disc mb-2 text-muted-foreground">{line.replace(/^[\*-]\s+/, '')}</li>;
       }
       if (line.trim() === '') {
         return <div key={index} className="h-3" />;
